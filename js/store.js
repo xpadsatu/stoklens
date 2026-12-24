@@ -8,7 +8,7 @@ import {
   INITIAL_AUDIT_LOGS,
   INITIAL_SETTINGS
 } from './seed-data.js';
-import { FirestoreSyncAdapter } from './firebase-config.js';
+import { FirestoreSyncAdapter, COLLECTIONS } from './firebase-config.js';
 
 const STORAGE_KEY = 'medika_opt_store_v8';
 
@@ -188,11 +188,9 @@ export class LensStore {
   constructor() {
     this.listeners = new Set();
     this.syncAdapter = new FirestoreSyncAdapter();
-    this.syncStatus = {
-      mode: 'local',
-      label: 'Mode Lokal (Offline-First)',
-      detail: 'Tersimpan otomatis di perangkat'
-    };
+    this.syncStatus = navigator.onLine
+      ? { mode: 'cloud', label: 'Online — Tersinkron' }
+      : { mode: 'offline', label: 'Offline — Mode Lokal' };
     this.ownerUnlocked = false;
     this.state = this.loadLocal();
   }
@@ -259,14 +257,9 @@ export class LensStore {
     const ok = await this.syncAdapter.init(
       (colName, items) => {
         if (!items || items.length === 0) return;
-        if (colName === 'settings') {
-          const globalDoc = items.find((d) => d.id === 'global') || items[0];
-          if (globalDoc) {
-            this.state.settings = { ...this.state.settings, ...globalDoc };
-          }
-        } else if (colName === 'auditLogs') {
+        if (colName === COLLECTIONS.RIWAYAT) {
           this.state.auditLogs = items.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
-        } else if (colName === 'lenses') {
+        } else if (colName === COLLECTIONS.STOK) {
           this.state.lenses = items
             .filter((l) => l.sph !== undefined)
             .map((l) => ({
@@ -286,37 +279,32 @@ export class LensStore {
       }
     );
 
-    if (ok) {
-      await this.pushAllToCloud();
+    if (ok && navigator.onLine) {
+      // Hanya dorong data seed awal jika koleksi `stok_lensa` di Cloud Firestore masih kosong
+      const isStokEmpty = await this.syncAdapter.isCollectionEmpty(COLLECTIONS.STOK);
+      if (isStokEmpty) {
+        await this.pushAllToCloud();
+      }
     }
     return ok;
   }
 
   async pushAllToCloud() {
     if (!this.syncAdapter.connected) return;
-    await Promise.all([
-      ...this.state.lenses.map((l) => this.syncAdapter.upsertDoc('lenses', l.id, l)),
-      ...this.state.auditLogs.slice(0, 60).map((a) => this.syncAdapter.upsertDoc('auditLogs', a.id, a)),
-      this.syncAdapter.upsertDoc('settings', 'global', this.state.settings)
-    ]);
+    await this.syncAdapter.batchUpsert(COLLECTIONS.STOK, this.state.lenses);
+    await this.syncAdapter.batchUpsert(COLLECTIONS.RIWAYAT, this.state.auditLogs.slice(0, 60));
   }
 
   setOnlineState(isOnline) {
-    if (this.syncAdapter.connected) {
+    if (isOnline && this.syncAdapter.connected) {
       this.syncStatus = {
-        mode: isOnline ? 'cloud' : 'offline',
-        label: isOnline
-          ? `Cloud Real-Time · ${this.syncAdapter.projectId}`
-          : `Offline Cache · ${this.syncAdapter.projectId}`,
-        detail: isOnline
-          ? 'Sinkronisasi Firestore aktif'
-          : 'Perubahan disimpan lokal & otomatis sinkron saat online'
+        mode: 'cloud',
+        label: 'Online — Tersinkron'
       };
     } else {
       this.syncStatus = {
-        mode: isOnline ? 'local' : 'offline',
-        label: isOnline ? 'Mode Lokal (Offline-First)' : 'Offline · Penyimpanan Lokal',
-        detail: 'Data tersimpan aman di perangkat'
+        mode: 'offline',
+        label: 'Offline — Mode Lokal'
       };
     }
     this.listeners.forEach((fn) => fn(this.state, this.syncStatus));
@@ -386,7 +374,7 @@ export class LensStore {
     if (this.state.auditLogs.length > 300) {
       this.state.auditLogs = this.state.auditLogs.slice(0, 300);
     }
-    this.syncAdapter.upsertDoc('auditLogs', log.id, log);
+    this.syncAdapter.upsertDoc(COLLECTIONS.RIWAYAT, log.id, log);
     return log;
   }
 
@@ -467,8 +455,8 @@ export class LensStore {
         note: note.trim() || 'Potong stok OD & OS'
       });
 
-      this.syncAdapter.upsertDoc('lenses', odLens.id, odLens);
-      this.syncAdapter.upsertDoc('lenses', osLens.id, osLens);
+      this.syncAdapter.upsertDoc(COLLECTIONS.STOK, odLens.id, odLens);
+      this.syncAdapter.upsertDoc(COLLECTIONS.STOK, osLens.id, osLens);
       this.notify();
       return { odLens, osLens };
     }
@@ -506,7 +494,7 @@ export class LensStore {
       note: note.trim() || `Potong stok ${eyeLabel}`
     });
 
-    this.syncAdapter.upsertDoc('lenses', lens.id, lens);
+    this.syncAdapter.upsertDoc(COLLECTIONS.STOK, lens.id, lens);
     this.notify();
     return lens;
   }
@@ -570,7 +558,7 @@ export class LensStore {
       note: (note || '').trim() || 'Input stok masuk'
     });
 
-    this.syncAdapter.upsertDoc('lenses', lens.id, lens);
+    this.syncAdapter.upsertDoc(COLLECTIONS.STOK, lens.id, lens);
     this.notify();
     return lens;
   }
@@ -592,7 +580,7 @@ export class LensStore {
       rxSummary: formatLensPower(lens),
       note: actualDelta > 0 ? 'Tambah cepat +1 pcs' : 'Kurang cepat -1 pcs'
     });
-    this.syncAdapter.upsertDoc('lenses', lens.id, lens);
+    this.syncAdapter.upsertDoc(COLLECTIONS.STOK, lens.id, lens);
     this.notify();
     return lens;
   }
@@ -637,7 +625,7 @@ export class LensStore {
       note: (reason || '').trim() || 'Penyesuaian stock opname oleh Owner'
     });
 
-    this.syncAdapter.upsertDoc('lenses', lens.id, lens);
+    this.syncAdapter.upsertDoc(COLLECTIONS.STOK, lens.id, lens);
     this.notify();
   }
 
@@ -664,7 +652,7 @@ export class LensStore {
         add: cleanAdd,
         stock: cleanStock
       };
-      this.syncAdapter.upsertDoc('lenses', payload.id, this.state.lenses[idx]);
+      this.syncAdapter.upsertDoc(COLLECTIONS.STOK, payload.id, this.state.lenses[idx]);
     } else {
       const newLens = {
         id: uid('lns'),
@@ -680,7 +668,7 @@ export class LensStore {
         stock: cleanStock
       };
       this.state.lenses.push(newLens);
-      this.syncAdapter.upsertDoc('lenses', newLens.id, newLens);
+      this.syncAdapter.upsertDoc(COLLECTIONS.STOK, newLens.id, newLens);
     }
     this.notify();
   }
@@ -688,7 +676,7 @@ export class LensStore {
   deleteMasterLens(lensId) {
     this.requireOwner();
     this.state.lenses = this.state.lenses.filter((l) => l.id !== lensId);
-    this.syncAdapter.removeDoc('lenses', lensId);
+    this.syncAdapter.removeDoc(COLLECTIONS.STOK, lensId);
     this.notify();
   }
 

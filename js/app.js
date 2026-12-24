@@ -11,10 +11,6 @@ import {
   matchesOpticalSearch,
   sortLensesByPower
 } from './store.js';
-import {
-  getActiveFirebaseConfig,
-  saveFirebaseConfig
-} from './firebase-config.js';
 import { exportAuditToPDF } from './pdf-export.js';
 
 const store = new LensStore();

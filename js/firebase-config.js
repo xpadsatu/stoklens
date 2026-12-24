@@ -1,79 +1,34 @@
 /**
- * Firebase Cloud Firestore Configuration — Proyek: medika-opt
- *
- * Cara mengaktifkan sinkronisasi cloud real-time:
- * 1. Isi `apiKey`, `messagingSenderId`, dan `appId` dari Firebase Console
- *    (Project Settings -> Your apps -> Web App pada proyek `medika-opt`),
- *    ATAU masukkan langsung melalui menu Mode Owner -> Pengaturan Cloud di aplikasi.
- * 2. Selama `apiKey` belum diisi atau perangkat sedang offline, aplikasi otomatis
- *    berjalan penuh dalam mode Offline-First (LocalStorage).
+ * Firebase Cloud Firestore Configuration — Proyek: medika-stok-lensa
+ * Menggunakan Firebase Modular Web SDK v10 via CDN (tanpa npm install)
+ * dengan Offline Persistence (IndexedDB) dan sinkronisasi real-time ke
+ * koleksi `stok_lensa` dan `riwayat_stok`.
  */
 
-export const FIREBASE_CONFIG_STORAGE_KEY = 'medika_opt_firebase_cfg_v1';
-
-export const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: 'medika-opt.firebaseapp.com',
-  projectId: 'medika-opt',
-  storageBucket: 'medika-opt.appspot.com',
-  messagingSenderId: '',
-  appId: ''
+export const firebaseConfig = {
+  apiKey: 'AIzaSyB_OTS_fqRgaUrovmoMCWdFn_aZNORUSPk',
+  authDomain: 'medika-stok-lensa.firebaseapp.com',
+  projectId: 'medika-stok-lensa',
+  storageBucket: 'medika-stok-lensa.firebasestorage.app',
+  messagingSenderId: '1094241602593',
+  appId: '1:1094241602593:web:be7fb4a2dc384abbf96760'
 };
 
-export function getActiveFirebaseConfig() {
-  try {
-    const saved = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return { ...DEFAULT_FIREBASE_CONFIG, ...parsed };
-    }
-  } catch (e) {
-    console.warn('Gagal membaca konfigurasi Firebase lokal:', e);
-  }
-  return { ...DEFAULT_FIREBASE_CONFIG };
-}
+export const COLLECTIONS = {
+  STOK: 'stok_lensa',
+  RIWAYAT: 'riwayat_stok'
+};
 
-export function saveFirebaseConfig(cfg) {
-  const merged = {
-    ...DEFAULT_FIREBASE_CONFIG,
-    ...cfg,
-    projectId: (cfg.projectId || 'medika-opt').trim()
-  };
-  localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(merged));
-  return merged;
-}
-
-export function hasValidFirebaseConfig(cfg = getActiveFirebaseConfig()) {
-  return Boolean(cfg && cfg.apiKey && cfg.projectId && cfg.appId);
-}
-
-/**
- * Firestore Sync Adapter (Dynamic ESM import from Firebase CDN v10)
- * Uses IndexedDB persistent local cache so reads/writes survive offline restarts.
- */
 export class FirestoreSyncAdapter {
   constructor() {
     this.db = null;
     this.firestoreMod = null;
     this.connected = false;
     this.unsubscribers = [];
-    this.projectId = 'medika-opt';
+    this.projectId = firebaseConfig.projectId;
   }
 
   async init(onRemoteUpdate, onStatusChange) {
-    const cfg = getActiveFirebaseConfig();
-    this.projectId = cfg.projectId || 'medika-opt';
-
-    if (!hasValidFirebaseConfig(cfg)) {
-      this.connected = false;
-      onStatusChange?.({
-        mode: 'local',
-        label: 'Mode Lokal (Offline-First)',
-        detail: `Siap dihubungkan ke Firebase (${this.projectId})`
-      });
-      return false;
-    }
-
     try {
       const [appMod, fsMod] = await Promise.all([
         import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
@@ -81,9 +36,10 @@ export class FirestoreSyncAdapter {
       ]);
 
       this.firestoreMod = fsMod;
-      const existing = appMod.getApps().find((a) => a.name === 'medika-opt-app');
-      const app = existing || appMod.initializeApp(cfg, 'medika-opt-app');
+      const existing = appMod.getApps().find((a) => a.name === 'medika-stok-lensa-app');
+      const app = existing || appMod.initializeApp(firebaseConfig, 'medika-stok-lensa-app');
 
+      // Aktifkan Offline Persistence berbasis IndexedDB (multi-tab safe)
       try {
         this.db = fsMod.initializeFirestore(app, {
           localCache: fsMod.persistentLocalCache({
@@ -95,51 +51,89 @@ export class FirestoreSyncAdapter {
       }
 
       this.connected = true;
-      onStatusChange?.({
-        mode: navigator.onLine ? 'cloud' : 'offline',
-        label: navigator.onLine
-          ? `Cloud Real-Time · ${this.projectId}`
-          : `Offline Cache · ${this.projectId}`,
-        detail: 'Sinkronisasi Firestore aktif dengan cadangan IndexedDB'
-      });
+      onStatusChange?.(
+        navigator.onLine
+          ? { mode: 'cloud', label: 'Online — Tersinkron' }
+          : { mode: 'offline', label: 'Offline — Mode Lokal' }
+      );
 
-      this.subscribeCollections(onRemoteUpdate);
+      this.subscribeCollections(onRemoteUpdate, onStatusChange);
       return true;
     } catch (err) {
-      console.warn('Firestore tidak dapat diinisialisasi, fallback ke lokal:', err);
+      console.warn('Firestore offline/tidak dapat diinisialisasi, memakai mode lokal:', err);
       this.connected = false;
       onStatusChange?.({
-        mode: 'local',
-        label: 'Mode Lokal (Fallback)',
-        detail: 'Koneksi Firebase gagal, data tersimpan aman di perangkat'
+        mode: 'offline',
+        label: 'Offline — Mode Lokal'
       });
       return false;
     }
   }
 
-  subscribeCollections(onRemoteUpdate) {
+  subscribeCollections(onRemoteUpdate, onStatusChange) {
     if (!this.db || !this.firestoreMod) return;
     this.dispose();
 
     const { collection, onSnapshot } = this.firestoreMod;
-    const collections = ['lenses', 'auditLogs', 'settings'];
+    const cols = [COLLECTIONS.STOK, COLLECTIONS.RIWAYAT];
 
-    collections.forEach((colName) => {
+    cols.forEach((colName) => {
       const unsub = onSnapshot(
         collection(this.db, colName),
+        { includeMetadataChanges: true },
         (snapshot) => {
           const items = [];
           snapshot.forEach((docSnap) => {
             items.push({ id: docSnap.id, ...docSnap.data() });
           });
+
+          if (!snapshot.metadata.fromCache && navigator.onLine) {
+            onStatusChange?.({ mode: 'cloud', label: 'Online — Tersinkron' });
+          } else if (!navigator.onLine) {
+            onStatusChange?.({ mode: 'offline', label: 'Offline — Mode Lokal' });
+          }
+
           onRemoteUpdate?.(colName, items, snapshot.metadata.fromCache);
         },
         (err) => {
           console.warn(`Listener Firestore [${colName}] error:`, err);
+          onStatusChange?.({ mode: 'offline', label: 'Offline — Mode Lokal' });
         }
       );
       this.unsubscribers.push(unsub);
     });
+  }
+
+  async isCollectionEmpty(colName) {
+    if (!this.connected || !this.db || !this.firestoreMod) return false;
+    try {
+      const { collection, getDocs, limit, query } = this.firestoreMod;
+      const snap = await getDocs(query(collection(this.db, colName), limit(1)));
+      return snap.empty;
+    } catch (err) {
+      console.warn(`Gagal memeriksa koleksi [${colName}]:`, err);
+      return false;
+    }
+  }
+
+  async batchUpsert(colName, items) {
+    if (!this.connected || !this.db || !this.firestoreMod || !items?.length) return;
+    const { doc, writeBatch } = this.firestoreMod;
+    const CHUNK = 400; // Firestore max 500 writes per batch
+    for (let i = 0; i < items.length; i += CHUNK) {
+      const slice = items.slice(i, i + CHUNK);
+      const batch = writeBatch(this.db);
+      slice.forEach((item) => {
+        if (item && item.id) {
+          batch.set(doc(this.db, colName, item.id), item, { merge: true });
+        }
+      });
+      try {
+        await batch.commit();
+      } catch (err) {
+        console.warn(`Gagal batch commit [${colName}]:`, err);
+      }
+    }
   }
 
   async upsertDoc(colName, id, data) {
