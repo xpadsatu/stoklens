@@ -1,4 +1,4 @@
-const CACHE_NAME = 'medika-opt-stok-lensa-v2.2.0';
+const CACHE_NAME = 'medika-opt-stok-lensa-v3.0.0';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   '/js/app.js',
   '/js/firebase-config.js',
   '/js/pdf-export.js',
+  '/js/pricelist.js',
   '/js/seed-data.js',
   '/js/store.js',
   '/icons/icon-192.svg',

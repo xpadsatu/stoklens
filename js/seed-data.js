@@ -60,7 +60,7 @@ function buildSingleVisionMatrix() {
 const SV_MATRIX = buildSingleVisionMatrix();
 
 function defaultStock() {
-  return 2;
+  return 0;
 }
 
 const ALL_FEATURES = [
@@ -107,7 +107,7 @@ function buildKryptokMatrix() {
 const KYP_MATRIX = buildKryptokMatrix();
 const KYP_LENSES = ALL_FEATURES.flatMap(({ name, slug }) =>
   KYP_MATRIX.map(({ sph, add }, i) =>
-    makeLens({ id: `kyp-${slug}-${i}`, type: 'KYP', features: [name], sph, cyl: 0.0, add, stock: 2 })
+    makeLens({ id: `kyp-${slug}-${i}`, type: 'KYP', features: [name], sph, cyl: 0.0, add, stock: 0 })
   )
 );
 
@@ -116,38 +116,15 @@ const PROG_LENSES = [];
 ALL_FEATURES.forEach(({ name, slug }) => {
   KYP_MATRIX.forEach(({ sph, add }, i) => {
     PROG_LENSES.push(
-      makeLens({ id: `prg-${slug}-${i}-r`, type: 'PROG', features: [name], sph, cyl: 0.0, add, side: 'R', stock: 2 }),
-      makeLens({ id: `prg-${slug}-${i}-l`, type: 'PROG', features: [name], sph, cyl: 0.0, add, side: 'L', stock: 2 })
+      makeLens({ id: `prg-${slug}-${i}-r`, type: 'PROG', features: [name], sph, cyl: 0.0, add, side: 'R', stock: 0 }),
+      makeLens({ id: `prg-${slug}-${i}-l`, type: 'PROG', features: [name], sph, cyl: 0.0, add, side: 'L', stock: 0 })
     );
   });
 });
 
 export const INITIAL_LENSES = [...SV_LENSES, ...KYP_LENSES, ...PROG_LENSES];
 
-export const INITIAL_AUDIT_LOGS = [
-  {
-    id: 'log-001',
-    timestamp: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
-    action: 'Stok Masuk',
-    lensId: 'sv-uv-36',
-    lensName: 'Single Vision Anti UV',
-    lensType: 'SV',
-    delta: 2,
-    rxSummary: 'SPH -1.00 · CYL 0.00',
-    note: 'Stok awal matriks Plano s/d -8.00'
-  },
-  {
-    id: 'log-002',
-    timestamp: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-    action: 'Potong Stok',
-    lensId: 'sv-rad-0',
-    lensName: 'Single Vision Radiasi',
-    lensType: 'SV',
-    delta: -1,
-    rxSummary: 'SPH Plano · CYL 0.00 (OD)',
-    note: ''
-  }
-];
+export const INITIAL_AUDIT_LOGS = [];
 
 export const INITIAL_SETTINGS = {
   id: 'global',

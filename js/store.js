@@ -10,7 +10,7 @@ import {
 } from './seed-data.js';
 import { FirestoreSyncAdapter, COLLECTIONS } from './firebase-config.js';
 
-const STORAGE_KEY = 'medika_opt_store_v8';
+const STORAGE_KEY = 'medika_opt_store_v9_release';
 
 function uid(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -192,6 +192,7 @@ export class LensStore {
       ? { mode: 'cloud', label: 'Online — Tersinkron' }
       : { mode: 'offline', label: 'Offline — Mode Lokal' };
     this.ownerUnlocked = false;
+    this.onHargaUpdate = null;
     this.state = this.loadLocal();
   }
 
@@ -257,6 +258,10 @@ export class LensStore {
     const ok = await this.syncAdapter.init(
       (colName, items) => {
         if (!items || items.length === 0) return;
+        if (colName === COLLECTIONS.HARGA) {
+          this.onHargaUpdate?.(items);
+          return;
+        }
         if (colName === COLLECTIONS.RIWAYAT) {
           this.state.auditLogs = items.sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
         } else if (colName === COLLECTIONS.STOK) {

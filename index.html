@@ -45,7 +45,7 @@
       <button type="button" class="btn btn-glass btn-sm" id="closeSidebarBtn" aria-label="Tutup Pengaturan" style="min-height:36px; padding:6px 10px;">✕</button>
     </div>
 
-    <span class="nav-section-label">Menu Utama</span>
+    <span class="nav-section-label">STOK LENSA</span>
     <ul class="nav-list">
       <li>
         <button class="nav-item-btn active" data-view="wizard">
@@ -72,6 +72,28 @@
             <rect x="3" y="3" width="18" height="18" rx="3" />
           </svg>
           <span>Audit &amp; Export PDF</span>
+        </button>
+      </li>
+    </ul>
+
+    <span class="nav-section-label" style="margin-top:6px;">PRICELIST</span>
+    <ul class="nav-list">
+      <li>
+        <button class="nav-item-btn" data-view="pricelist">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="2" width="16" height="20" rx="3" />
+            <path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h8" />
+          </svg>
+          <span>Kalkulator Pricelist (3 Langkah)</span>
+        </button>
+      </li>
+      <li>
+        <button class="nav-item-btn" data-view="price-admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span>Kelola Harga (Owner)</span>
         </button>
       </li>
     </ul>
@@ -128,15 +150,21 @@
                 </div>
                 <div class="rx-fields">
                   <div class="field-group">
-                    <label for="odSph">SPH <span class="hint">(Pilih ukuran)</span></label>
+                    <div class="sph-label-row">
+                      <label for="odSph">SPH</label>
+                      <div class="sph-sign-toggle" data-sph-toggle="odSph">
+                        <button type="button" class="sph-sign-btn active" data-sign="minus" title="SPH Minus (−)">−</button>
+                        <button type="button" class="sph-sign-btn" data-sign="plus" title="SPH Plus (+)">+</button>
+                      </div>
+                    </div>
                     <select id="odSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.50"></select>
                   </div>
                   <div class="field-group">
-                    <label for="odCyl">CYL <span class="hint">(Pilih ukuran)</span></label>
+                    <label for="odCyl">CYL</label>
                     <select id="odCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="-0.50"></select>
                   </div>
                   <div class="field-group">
-                    <label for="odAdd">ADD <span class="hint">(Pilih ukuran)</span></label>
+                    <label for="odAdd">ADD</label>
                     <select id="odAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="0.00"></select>
                   </div>
                 </div>
@@ -152,15 +180,21 @@
                 </div>
                 <div class="rx-fields">
                   <div class="field-group">
-                    <label for="osSph">SPH <span class="hint">(Pilih ukuran)</span></label>
+                    <div class="sph-label-row">
+                      <label for="osSph">SPH</label>
+                      <div class="sph-sign-toggle" data-sph-toggle="osSph">
+                        <button type="button" class="sph-sign-btn active" data-sign="minus" title="SPH Minus (−)">−</button>
+                        <button type="button" class="sph-sign-btn" data-sign="plus" title="SPH Plus (+)">+</button>
+                      </div>
+                    </div>
                     <select id="osSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.25"></select>
                   </div>
                   <div class="field-group">
-                    <label for="osCyl">CYL <span class="hint">(Pilih ukuran)</span></label>
+                    <label for="osCyl">CYL</label>
                     <select id="osCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="-0.50"></select>
                   </div>
                   <div class="field-group">
-                    <label for="osAdd">ADD <span class="hint">(Pilih ukuran)</span></label>
+                    <label for="osAdd">ADD</label>
                     <select id="osAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="0.00"></select>
                   </div>
                 </div>
@@ -328,15 +362,21 @@
                 <label style="font-size:0.86rem; font-weight:800; margin-bottom:6px;">Ukuran Lensa (1 per 1)</label>
                 <div class="rx-fields">
                   <div class="field-group">
-                    <label for="inSph">SPH <span class="hint">(Pilih ukuran)</span></label>
+                    <div class="sph-label-row">
+                      <label for="inSph">SPH</label>
+                      <div class="sph-sign-toggle" data-sph-toggle="inSph">
+                        <button type="button" class="sph-sign-btn active" data-sign="minus" title="SPH Minus (−)">−</button>
+                        <button type="button" class="sph-sign-btn" data-sign="plus" title="SPH Plus (+)">+</button>
+                      </div>
+                    </div>
                     <select id="inSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.00"></select>
                   </div>
                   <div class="field-group">
-                    <label for="inCyl">CYL <span class="hint">(Pilih ukuran)</span></label>
+                    <label for="inCyl">CYL</label>
                     <select id="inCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="0.00"></select>
                   </div>
                   <div class="field-group stock-in-add-field" id="inAddGroup">
-                    <label for="inAdd">ADD <span class="hint">(Pilih ukuran)</span></label>
+                    <label for="inAdd">ADD</label>
                     <select id="inAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="1.50"></select>
                   </div>
                   <div class="field-group" id="inSideGroup" style="display:none;">
@@ -441,6 +481,334 @@
         <div class="wizard-footer-bar">
           <button type="button" class="btn btn-glass" data-go-view="wizard">← Kembali ke Cek Stok</button>
           <button type="button" class="btn btn-glass" data-go-view="stock-in">Tambah Stok →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: KALKULATOR PRICELIST LENSA (3 LANGKAH)
+           ================================================================ -->
+      <section class="view-section" id="view-pricelist">
+        <div class="wizard-stage">
+          <!-- ===== PRICELIST LANGKAH 1: INPUT RESEP OD & OS ===== -->
+          <div class="wizard-step active" id="plStep1">
+            <div class="rx-grid">
+              <!-- Mata Kanan (OD) -->
+              <div class="rx-card glass">
+                <div class="rx-card-header">
+                  <span class="eye-badge od">👁️ Mata Kanan (OD)</span>
+                </div>
+                <div class="rx-fields">
+                  <div class="field-group">
+                    <div class="sph-label-row">
+                      <label for="plOdSph">SPH</label>
+                      <div class="sph-sign-toggle" data-sph-toggle="plOdSph">
+                        <button type="button" class="sph-sign-btn active" data-sign="minus" title="SPH Minus (−)">−</button>
+                        <button type="button" class="sph-sign-btn" data-sign="plus" title="SPH Plus (+)">+</button>
+                      </div>
+                    </div>
+                    <select id="plOdSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.50"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="plOdCyl">CYL</label>
+                    <select id="plOdCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="-0.50"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="plOdAdd">ADD</label>
+                    <select id="plOdAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="0.00"></select>
+                  </div>
+                </div>
+                <div class="rx-card-footer">
+                  <button class="btn btn-glass btn-sm" id="plResetOdBtn" type="button">↺ Reset Ukuran Kanan (OD)</button>
+                </div>
+              </div>
+
+              <!-- Mata Kiri (OS) -->
+              <div class="rx-card glass">
+                <div class="rx-card-header">
+                  <span class="eye-badge os">👁️ Mata Kiri (OS)</span>
+                </div>
+                <div class="rx-fields">
+                  <div class="field-group">
+                    <div class="sph-label-row">
+                      <label for="plOsSph">SPH</label>
+                      <div class="sph-sign-toggle" data-sph-toggle="plOsSph">
+                        <button type="button" class="sph-sign-btn active" data-sign="minus" title="SPH Minus (−)">−</button>
+                        <button type="button" class="sph-sign-btn" data-sign="plus" title="SPH Plus (+)">+</button>
+                      </div>
+                    </div>
+                    <select id="plOsSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.25"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="plOsCyl">CYL</label>
+                    <select id="plOsCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="-0.50"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="plOsAdd">ADD</label>
+                    <select id="plOsAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="0.00"></select>
+                  </div>
+                </div>
+                <div class="rx-card-footer">
+                  <button class="btn btn-glass btn-sm" id="plResetOsBtn" type="button">↺ Reset Ukuran Kiri (OS)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="wizard-footer-bar align-right">
+              <button class="btn btn-primary" id="plToStep2Btn" type="button" style="min-width:150px;">Lanjut →</button>
+            </div>
+          </div>
+
+          <!-- ===== PRICELIST LANGKAH 2: DESAIN & INDEKS LENSA ===== -->
+          <div class="wizard-step" id="plStep2">
+            <div class="rx-summary-strip glass">
+              <div class="rx-summary-pills" id="plStep2Summary"></div>
+              <button class="btn btn-glass btn-sm" id="plEditRxBtn" type="button">✏️ Ubah Resep</button>
+            </div>
+
+            <div class="add-recommend-banner" id="plAddRecommendBanner">
+              <span style="font-size:1.25rem;">✨</span>
+              <div><strong>Nilai ADD terisi!</strong> Sistem menyorot rekomendasi desain <strong>Kryptok (KYP)</strong> dan <strong>Progresif (PROG)</strong>.</div>
+            </div>
+
+            <!-- Pilihan Desain Lensa -->
+            <div class="lens-type-grid" id="plDesignGrid">
+              <button type="button" class="lens-type-card glass" data-pl-design="SV">
+                <span class="recommend-tag">★ Direkomendasikan</span>
+                <div class="lens-type-visual" style="width:96px; height:96px;">
+                  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                    <circle cx="60" cy="60" r="48" fill="rgba(20,184,166,0.22)" stroke="currentColor" stroke-width="3.2"/>
+                    <path d="M32 42 Q46 26 68 30" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+                    <circle cx="60" cy="60" r="10" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4 4" opacity="0.65"/>
+                  </svg>
+                </div>
+                <span class="lens-type-code">SV</span>
+                <h3>Single Vision</h3>
+                <span class="status-badge info" id="plDesignPriceSV">Rp 150.000</span>
+              </button>
+
+              <button type="button" class="lens-type-card glass" data-pl-design="KYP">
+                <span class="recommend-tag">★ Rekomendasi ADD</span>
+                <div class="lens-type-visual" style="width:96px; height:96px;">
+                  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                    <circle cx="60" cy="60" r="48" fill="rgba(20,184,166,0.22)" stroke="currentColor" stroke-width="3.2"/>
+                    <path d="M34 86 A28 28 0 0 1 86 86 A46 46 0 0 1 34 86 Z" fill="rgba(163,230,53,0.45)" stroke="currentColor" stroke-width="2.6"/>
+                  </svg>
+                </div>
+                <span class="lens-type-code">KYP</span>
+                <h3>Kryptok</h3>
+                <span class="status-badge info" id="plDesignPriceKYP">Rp 300.000</span>
+              </button>
+
+              <button type="button" class="lens-type-card glass" data-pl-design="PROG">
+                <span class="recommend-tag">★ Rekomendasi ADD</span>
+                <div class="lens-type-visual" style="width:96px; height:96px;">
+                  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                    <circle cx="60" cy="60" r="48" fill="rgba(20,184,166,0.25)" stroke="currentColor" stroke-width="3.2"/>
+                    <path d="M24 52 C42 44, 78 44, 96 52 M26 76 C44 68, 76 68, 94 76" stroke="currentColor" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.7"/>
+                  </svg>
+                </div>
+                <span class="lens-type-code">PROG</span>
+                <h3>Progresif</h3>
+                <span class="status-badge info" id="plDesignPricePROG">Rp 650.000</span>
+              </button>
+            </div>
+
+            <!-- Pilihan Indeks Bias Lensa -->
+            <div class="panel-card glass">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h3 style="font-size:1.02rem; font-weight:800;">Pilih Indeks Bias Lensa</h3>
+                  <p id="plIndexRecText" style="font-size:0.82rem; color:var(--text-muted);">Rekomendasi otomatis berdasarkan power resep tertinggi.</p>
+                </div>
+              </div>
+              <div class="pl-index-grid" id="plIndexGrid"></div>
+            </div>
+
+            <div class="wizard-footer-bar">
+              <button class="btn btn-glass" id="plBackToStep1Btn" type="button">← Kembali</button>
+              <button class="btn btn-primary" id="plToStep3Btn" type="button">Lanjut →</button>
+            </div>
+          </div>
+
+          <!-- ===== PRICELIST LANGKAH 3: FITUR, TINTING & RINGKASAN HARGA ===== -->
+          <div class="wizard-step" id="plStep3">
+            <div class="rx-summary-strip glass">
+              <div class="rx-summary-pills" id="plStep3Summary"></div>
+              <button class="btn btn-glass btn-sm" id="plBackToStep2TopBtn" type="button">← Ubah Desain/Indeks</button>
+            </div>
+
+            <div class="pl-step3-layout">
+              <!-- Kolom Kiri: Fitur & Tinting -->
+              <div style="display:flex; flex-direction:column; gap:16px;">
+                <div class="panel-card glass">
+                  <h3 style="font-size:1.02rem; font-weight:800;">Fitur &amp; Coating Lensa</h3>
+                  <div class="pl-feature-grid" id="plFeatureGrid"></div>
+                </div>
+
+                <div class="panel-card glass">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                    <div>
+                      <h3 style="font-size:1.02rem; font-weight:800;">Preview Warna Tinting Lensa</h3>
+                      <p style="font-size:0.8rem; color:var(--text-muted);">Aktifkan untuk memberi warna pada lensa &amp; melihat simulasi live.</p>
+                    </div>
+                    <button type="button" class="feature-pill" id="plTintToggleBtn">🎨 Tinting: Nonaktif</button>
+                  </div>
+
+                  <div class="tint-preview-stage" id="plTintPreviewStage">
+                    <div class="tint-lens-pair">
+                      <div class="tint-lens-circle" id="plTintLensL"><span>OD</span></div>
+                      <div class="tint-bridge"></div>
+                      <div class="tint-lens-circle" id="plTintLensR"><span>OS</span></div>
+                    </div>
+                  </div>
+
+                  <div class="tint-controls" id="plTintControls">
+                    <div class="form-grid-2">
+                      <div class="field-group">
+                        <label for="plTintHexInput">Kode Warna Hex</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                          <input type="color" id="plTintColorPicker" value="#3b82f6" class="tint-color-input" aria-label="Pilih Warna Tinting" />
+                          <input type="text" id="plTintHexInput" class="input-control" value="#3B82F6" maxlength="7" placeholder="#3B82F6" />
+                        </div>
+                      </div>
+                      <div class="field-group">
+                        <label for="plTintOpacity">Kepekatan Warna: <strong id="plTintOpacityLabel">45%</strong></label>
+                        <input type="range" id="plTintOpacity" min="15" max="85" value="45" style="width:100%; accent-color: var(--teal-600); margin-top:10px;" />
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <label>Preset Warna Populer</label>
+                      <div class="tint-presets" id="plTintPresets"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kolom Kanan: Ringkasan Harga Real-Time -->
+              <div class="panel-card glass pl-summary-card">
+                <h3 style="font-size:1.08rem; font-weight:800;">Ringkasan Harga Lensa</h3>
+                <div class="pl-breakdown-list" id="plPriceBreakdown"></div>
+                <div class="pl-total-box">
+                  <span>Estimasi Total Harga</span>
+                  <strong id="plTotalPrice">Rp 0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="wizard-footer-bar">
+              <button class="btn btn-glass" id="plBackToStep2Btn" type="button">← Kembali</button>
+              <button class="btn btn-lime" id="plResetAllBtn" type="button">✓ Hitung Baru</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 5: KELOLA HARGA (MODE OWNER — PIN 1234)
+           ================================================================ -->
+      <section class="view-section" id="view-price-admin">
+        <!-- Layar Kunci PIN Owner -->
+        <div class="panel-card glass pl-pin-gate" id="plPinGate">
+          <div style="font-size:2rem;">🔒</div>
+          <h3 style="font-size:1.15rem; font-weight:800;">Kelola Harga — Mode Owner</h3>
+          <p style="font-size:0.84rem; color:var(--text-muted); max-width:360px;">
+            Masukkan PIN Owner (default: <strong>1234</strong>) untuk mengedit katalog harga lensa, sinkron ke Firestore <code>katalog_harga</code>, serta Export/Import JSON.
+          </p>
+          <div class="pin-dots" id="plPinDots">
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+            <span class="pin-dot"></span>
+          </div>
+          <div id="plPinError" style="font-size:0.82rem; color:var(--status-empty-text); min-height:18px; font-weight:700;"></div>
+          <div class="pin-keypad" id="plPinKeypad">
+            <button type="button" class="pin-key" data-pl-pin="1">1</button>
+            <button type="button" class="pin-key" data-pl-pin="2">2</button>
+            <button type="button" class="pin-key" data-pl-pin="3">3</button>
+            <button type="button" class="pin-key" data-pl-pin="4">4</button>
+            <button type="button" class="pin-key" data-pl-pin="5">5</button>
+            <button type="button" class="pin-key" data-pl-pin="6">6</button>
+            <button type="button" class="pin-key" data-pl-pin="7">7</button>
+            <button type="button" class="pin-key" data-pl-pin="8">8</button>
+            <button type="button" class="pin-key" data-pl-pin="9">9</button>
+            <button type="button" class="pin-key" data-pl-pin="clear">C</button>
+            <button type="button" class="pin-key" data-pl-pin="0">0</button>
+            <button type="button" class="pin-key" data-pl-pin="back">⌫</button>
+          </div>
+        </div>
+
+        <!-- Area Editor Katalog Harga (Terbuka Setelah PIN Benar) -->
+        <div id="plAdminArea" style="display:none; flex-direction:column; gap:16px;">
+          <div class="panel-card glass">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 style="font-size:1.1rem; font-weight:800;">Kelola Katalog Harga Lensa</h3>
+                <p style="font-size:0.82rem; color:var(--text-muted);">Tersimpan lokal &amp; otomatis sinkron ke koleksi Firestore <code>katalog_harga</code>.</p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-glass btn-sm" id="plExportJsonBtn">⬇ Export JSON</button>
+                <label class="btn btn-glass btn-sm" style="cursor:pointer;">
+                  ⬆ Import JSON
+                  <input type="file" id="plImportJsonInput" accept="application/json,.json" style="display:none;" />
+                </label>
+                <button type="button" class="btn btn-danger btn-sm" id="plLockAdminBtn">🔒 Kunci</button>
+              </div>
+            </div>
+
+            <form id="plAdminForm" style="display:flex; flex-direction:column; gap:18px;">
+              <div class="form-grid-2">
+                <!-- Harga Desain -->
+                <div class="stock-in-rx-box" style="display:flex; flex-direction:column; gap:12px;">
+                  <h4 style="font-size:0.95rem; font-weight:800;">Harga Dasar Desain Lensa (Rp)</h4>
+                  <div class="field-group">
+                    <label for="admPriceSV">Single Vision (SV)</label>
+                    <input type="number" id="admPriceSV" class="input-control" min="0" step="5000" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="admPriceKYP">Kryptok (KYP)</label>
+                    <input type="number" id="admPriceKYP" class="input-control" min="0" step="5000" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="admPricePROG">Progresif (PROG)</label>
+                    <input type="number" id="admPricePROG" class="input-control" min="0" step="5000" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="admPriceTint">Biaya Tinting Warna Lensa</label>
+                    <input type="number" id="admPriceTint" class="input-control" min="0" step="5000" required />
+                  </div>
+                </div>
+
+                <!-- Harga Indeks Bias (Dinamis: Tambah / Hapus) -->
+                <div class="stock-in-rx-box" style="display:flex; flex-direction:column; gap:12px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                    <h4 style="font-size:0.95rem; font-weight:800;">Tambahan Biaya Indeks Bias (Rp)</h4>
+                    <button type="button" class="btn btn-glass btn-sm" id="plAddIndexRowBtn">+ Tambah Indeks</button>
+                  </div>
+                  <div id="plAdminIndexesList" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
+              </div>
+
+              <!-- Harga Fitur / Coating -->
+              <div class="stock-in-rx-box" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                  <h4 style="font-size:0.95rem; font-weight:800;">Tambahan Biaya Fitur &amp; Coating (Rp)</h4>
+                  <button type="button" class="btn btn-glass btn-sm" id="plAddFeatureRowBtn">+ Tambah Fitur Baru</button>
+                </div>
+                <div id="plAdminFeaturesList" style="display:flex; flex-direction:column; gap:10px;"></div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <span id="plAdminSaveStatus" style="font-size:0.84rem; font-weight:700; color:var(--status-safe-text);"></span>
+                <button type="submit" class="btn btn-lime">✓ Simpan Katalog Harga</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="wizard-footer-bar">
+          <button type="button" class="btn btn-glass" data-go-view="pricelist">← Ke Kalkulator Pricelist</button>
+          <button type="button" class="btn btn-glass" data-go-view="wizard">Cek Stok Lensa →</button>
         </div>
       </section>
     </main>

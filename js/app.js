@@ -12,8 +12,10 @@ import {
   sortLensesByPower
 } from './store.js';
 import { exportAuditToPDF } from './pdf-export.js';
+import { PricelistModule } from './pricelist.js';
 
 const store = new LensStore();
+let pricelistMod = null;
 
 // UI Ephemeral State
 const ui = {
@@ -184,13 +186,50 @@ function validateRxInputs() {
 }
 
 // ==================== DIOPTER SELECT POPULATOR ====================
-function populateDiopterSelects() {
-  const sphValues = [];
-  // +6.00 down to +0.25 (right above Plano), then Plano (0.00), then -0.25 down to -12.00 (right below Plano)
-  for (let v = 6.0; v >= -12.0; v -= 0.25) {
-    sphValues.push(Math.round(v * 100) / 100);
+function buildSphOptionsHtml(sign = 'minus') {
+  const vals = [0];
+  if (sign === 'plus') {
+    for (let v = 0.25; v <= 6.0; v += 0.25) {
+      vals.push(Math.round(v * 100) / 100);
+    }
+  } else {
+    for (let v = -0.25; v >= -12.0; v -= 0.25) {
+      vals.push(Math.round(v * 100) / 100);
+    }
   }
+  return vals
+    .map((v) => {
+      const valStr = v.toFixed(2);
+      const label = v === 0 ? 'Plano (0.00)' : formatDiopter(v);
+      return `<option value="${valStr}">${label}</option>`;
+    })
+    .join('');
+}
 
+function setSphSignMode(selectId, sign, keepFlippedValue = true) {
+  const sel = $(selectId);
+  if (!sel) return;
+  const prevVal = parseFloat(sel.value) || 0;
+  sel.dataset.sphSign = sign;
+  sel.innerHTML = buildSphOptionsHtml(sign);
+
+  let nextVal = 0;
+  if (keepFlippedValue && Math.abs(prevVal) >= 0.005) {
+    const absVal = Math.abs(prevVal);
+    nextVal = sign === 'plus' ? Math.min(6.0, absVal) : -Math.min(12.0, absVal);
+  }
+  sel.value = nextVal.toFixed(2);
+
+  const toggle = document.querySelector(`[data-sph-toggle="${selectId}"]`);
+  if (toggle) {
+    toggle.querySelectorAll('.sph-sign-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.sign === sign);
+    });
+  }
+  syncGlassSelects();
+}
+
+function populateDiopterSelects() {
   const cylValues = [];
   for (let v = 0; v >= -6.0; v -= 0.25) {
     cylValues.push(Math.round(v * 100) / 100);
@@ -201,15 +240,9 @@ function populateDiopterSelects() {
     addValues.push(Math.round(v * 100) / 100);
   }
 
-  const buildOptions = (kind) => {
+  const buildOptions = (kind, sign = 'minus') => {
     if (kind === 'sph') {
-      return sphValues
-        .map((v) => {
-          const valStr = v.toFixed(2);
-          const label = v === 0 ? 'Plano (0.00)' : formatDiopter(v);
-          return `<option value="${valStr}">${label}</option>`;
-        })
-        .join('');
+      return buildSphOptionsHtml(sign);
     }
     if (kind === 'cyl') {
       return cylValues
@@ -225,10 +258,26 @@ function populateDiopterSelects() {
   };
 
   document.querySelectorAll('select[data-diopter-kind]').forEach((sel) => {
-    sel.innerHTML = buildOptions(sel.dataset.diopterKind);
-    if (sel.dataset.default !== undefined) {
-      sel.value = Number(sel.dataset.default).toFixed(2);
+    const defNum = Number(sel.dataset.default) || 0;
+    const sign = defNum > 0 ? 'plus' : 'minus';
+    if (sel.dataset.diopterKind === 'sph') {
+      sel.dataset.sphSign = sign;
     }
+    sel.innerHTML = buildOptions(sel.dataset.diopterKind, sign);
+    if (sel.dataset.default !== undefined) {
+      sel.value = defNum.toFixed(2);
+    }
+  });
+
+  // Bind − / + SPH sign toggle buttons
+  document.querySelectorAll('[data-sph-toggle]').forEach((wrap) => {
+    wrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('.sph-sign-btn');
+      if (!btn) return;
+      const targetId = wrap.dataset.sphToggle;
+      setSphSignMode(targetId, btn.dataset.sign, true);
+      validateRxInputs();
+    });
   });
 
   // Populate SPH quick filter for Stok 1-per-1 list (Plano s/d -8.00)
@@ -243,6 +292,154 @@ function populateDiopterSelects() {
     sphFilter.innerHTML = filterOpts.join('');
     sphFilter.value = ui.stockInSphFilter;
   }
+
+  initGlassSelects();
+  window.addEventListener('medika:sync-selects', syncGlassSelects);
+}
+
+// ==================== CUSTOM LIQUID GLASS DROPDOWN ====================
+let activeGlassSelect = null;
+let glassMenuEl = null;
+
+function ensureGlassMenuEl() {
+  if (glassMenuEl) return glassMenuEl;
+  glassMenuEl = document.createElement('div');
+  glassMenuEl.className = 'glass-select-menu';
+  glassMenuEl.setAttribute('role', 'listbox');
+  document.body.appendChild(glassMenuEl);
+
+  document.addEventListener('click', (e) => {
+    if (!activeGlassSelect) return;
+    if (glassMenuEl.contains(e.target) || activeGlassSelect.trigger.contains(e.target)) return;
+    closeGlassMenu();
+  });
+
+  window.addEventListener('resize', () => closeGlassMenu());
+  window.addEventListener('scroll', (e) => {
+    if (activeGlassSelect && e.target !== glassMenuEl) closeGlassMenu();
+  }, true);
+
+  return glassMenuEl;
+}
+
+function closeGlassMenu() {
+  if (!activeGlassSelect || !glassMenuEl) return;
+  activeGlassSelect.trigger.classList.remove('open');
+  glassMenuEl.classList.remove('open');
+  activeGlassSelect = null;
+}
+
+function syncGlassSelects() {
+  document.querySelectorAll('select.diopter-select').forEach((sel) => {
+    const labelEl = sel._glassLabel;
+    if (!labelEl) return;
+    const opt = sel.options[sel.selectedIndex];
+    labelEl.textContent = opt ? opt.textContent : sel.value;
+  });
+}
+
+function openGlassMenu(sel, trigger) {
+  const menu = ensureGlassMenuEl();
+  if (activeGlassSelect && activeGlassSelect.sel === sel) {
+    closeGlassMenu();
+    return;
+  }
+  closeGlassMenu();
+
+  activeGlassSelect = { sel, trigger };
+  trigger.classList.add('open');
+
+  const curNum = parseFloat(sel.value);
+  menu.innerHTML = [...sel.options]
+    .map((opt) => {
+      const optNum = parseFloat(opt.value);
+      const isSelected =
+        opt.value === sel.value ||
+        (!Number.isNaN(curNum) && !Number.isNaN(optNum) && Math.abs(optNum - curNum) < 0.005);
+      const isPlano = Math.abs(optNum) < 0.005 && opt.textContent.toLowerCase().includes('plano');
+      return `<button type="button" class="glass-select-option ${isSelected ? 'selected' : ''} ${isPlano ? 'is-plano' : ''}" data-val="${escapeHtml(opt.value)}">${escapeHtml(opt.textContent)}</button>`;
+    })
+    .join('');
+
+  // Position menu below trigger (or above if not enough space below)
+  const rect = trigger.getBoundingClientRect();
+  const menuMaxH = 290;
+  const spaceBelow = window.innerHeight - rect.bottom - 16;
+  const openUp = spaceBelow < 180 && rect.top > spaceBelow;
+
+  menu.style.width = `${rect.width}px`;
+  menu.style.left = `${rect.left}px`;
+  if (openUp) {
+    menu.style.top = 'auto';
+    menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+    menu.style.maxHeight = `${Math.min(menuMaxH, rect.top - 16)}px`;
+  } else {
+    menu.style.bottom = 'auto';
+    menu.style.top = `${rect.bottom + 6}px`;
+    menu.style.maxHeight = `${Math.min(menuMaxH, Math.max(160, spaceBelow))}px`;
+  }
+
+  menu.classList.add('open');
+
+  // Auto-scroll selected option to center of dropdown after layout paints
+  const centerSelected = () => {
+    const selectedBtn = menu.querySelector('.glass-select-option.selected');
+    if (!selectedBtn) return;
+    const targetTop = selectedBtn.offsetTop - (menu.clientHeight / 2) + (selectedBtn.offsetHeight / 2);
+    menu.scrollTop = Math.max(0, targetTop);
+  };
+  centerSelected();
+  requestAnimationFrame(centerSelected);
+
+  if (window.gsap) {
+    window.gsap.fromTo(
+      menu,
+      { opacity: 0, y: openUp ? 8 : -8, scale: 0.98 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: 'power2.out', force3D: true, clearProps: 'transform' }
+    );
+  }
+
+  menu.onclick = (e) => {
+    const btn = e.target.closest('.glass-select-option');
+    if (!btn) return;
+    sel.value = btn.dataset.val;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    syncGlassSelects();
+    closeGlassMenu();
+    validateRxInputs();
+  };
+}
+
+function initGlassSelects() {
+  document.querySelectorAll('select.diopter-select').forEach((sel) => {
+    if (sel._glassEnhanced) {
+      syncGlassSelects();
+      return;
+    }
+    sel._glassEnhanced = true;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'glass-select-wrap';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    sel.classList.add('glass-select-native');
+    sel.tabIndex = -1;
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'glass-select-trigger';
+    trigger.innerHTML = `
+      <span class="glass-select-label"></span>
+      <svg class="glass-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    `;
+    sel._glassLabel = trigger.querySelector('.glass-select-label');
+    wrap.appendChild(trigger);
+
+    trigger.addEventListener('click', () => openGlassMenu(sel, trigger));
+  });
+  syncGlassSelects();
 }
 
 // ==================== THEME & PWA ====================
@@ -309,6 +506,7 @@ function switchView(viewName) {
 
   setDrawerOpen(false);
   renderAll();
+  pricelistMod?.renderAll();
   animateEntrance(targetSec, 0);
 }
 
@@ -812,6 +1010,7 @@ function bindEvents() {
     ['odSph', 'odCyl', 'odAdd'].forEach((id) => {
       $(id).value = '0.00';
     });
+    syncGlassSelects();
     validateRxInputs();
   };
 
@@ -819,6 +1018,7 @@ function bindEvents() {
     ['osSph', 'osCyl', 'osAdd'].forEach((id) => {
       $(id).value = '0.00';
     });
+    syncGlassSelects();
     validateRxInputs();
   };
 
@@ -968,11 +1168,14 @@ function bindEvents() {
     if (!pickBtn) return;
     const lens = store.state.lenses.find((l) => l.id === pickBtn.dataset.pickStockIn);
     if (!lens) return;
-    $('inSph').value = Number(lens.sph).toFixed(2);
+    const sphVal = Number(lens.sph) || 0;
+    setSphSignMode('inSph', sphVal > 0 ? 'plus' : 'minus', false);
+    $('inSph').value = sphVal.toFixed(2);
     $('inCyl').value = Number(lens.cyl).toFixed(2);
     if (lens.type !== 'SV') $('inAdd').value = Number(lens.add).toFixed(2);
     if (lens.type === 'PROG' && lens.side) ui.stockInSide = lens.side;
     ui.stockInFeatures = [...(lens.features || ['Anti UV'])];
+    syncGlassSelects();
     renderStockInView();
     $('inQty').focus();
     showToast(`Ukuran ${formatLensPower(lens)} dimuat ke form.`, 'info');
@@ -983,6 +1186,10 @@ function bindEvents() {
     if (!pill) return;
     ui.stockInFeatures = [pill.dataset.inFeature];
     renderStockInView();
+  });
+
+  $('stockInForm').addEventListener('reset', () => {
+    setTimeout(syncGlassSelects, 0);
   });
 
   $('stockInForm').addEventListener('submit', (e) => {
@@ -1062,9 +1269,16 @@ async function init() {
   initPWA();
   bindEvents();
 
+  pricelistMod = new PricelistModule(store.syncAdapter, animateEntrance);
+  store.onHargaUpdate = (items) => pricelistMod.handleRemoteCatalogUpdate(items);
+  pricelistMod.init();
+
   store.subscribe(() => renderAll());
   renderAll();
-  await store.initCloudSync();
+  const ok = await store.initCloudSync();
+  if (ok) {
+    await pricelistMod.seedCloudIfEmpty();
+  }
 }
 
 init();

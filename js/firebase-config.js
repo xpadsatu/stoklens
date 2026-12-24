@@ -16,7 +16,8 @@ export const firebaseConfig = {
 
 export const COLLECTIONS = {
   STOK: 'stok_lensa',
-  RIWAYAT: 'riwayat_stok'
+  RIWAYAT: 'riwayat_stok',
+  HARGA: 'katalog_harga'
 };
 
 export class FirestoreSyncAdapter {
@@ -75,7 +76,7 @@ export class FirestoreSyncAdapter {
     this.dispose();
 
     const { collection, onSnapshot } = this.firestoreMod;
-    const cols = [COLLECTIONS.STOK, COLLECTIONS.RIWAYAT];
+    const cols = [COLLECTIONS.STOK, COLLECTIONS.RIWAYAT, COLLECTIONS.HARGA];
 
     cols.forEach((colName) => {
       const unsub = onSnapshot(
