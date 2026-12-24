@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Stok Lensa Optik — Cek stok 3 langkah cepat, sinkron real-time Firebase Cloud Firestore (medika-opt), offline-first PWA." />
+  <title>MedikaOpt — Stok Lensa Optik</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <!-- GSAP 3 for silky GPU-accelerated UI animations + jsPDF for Audit Export -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- ==================== DRAWER MENU & PENGATURAN ==================== -->
+  <aside class="sidebar" id="sidebar" aria-label="Menu dan Pengaturan">
+    <div class="brand-box" style="justify-content:space-between;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="8" cy="12" r="5" />
+            <circle cx="16" cy="12" r="5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>MedikaOpt</h1>
+          <span>Stok Lensa Optik</span>
+        </div>
+      </div>
+      <button type="button" class="btn btn-glass btn-sm" id="closeSidebarBtn" aria-label="Tutup Pengaturan" style="min-height:36px; padding:6px 10px;">✕</button>
+    </div>
+
+    <span class="nav-section-label">Menu Utama</span>
+    <ul class="nav-list">
+      <li>
+        <button class="nav-item-btn active" data-view="wizard">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+          <span>Cek Stok (3 Langkah)</span>
+        </button>
+      </li>
+      <li>
+        <button class="nav-item-btn" data-view="stock-in">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" />
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+          </svg>
+          <span>Tambah Stok Masuk</span>
+        </button>
+      </li>
+      <li>
+        <button class="nav-item-btn" data-view="audit">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 17v-6M15 17V7M12 17v-3" />
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+          </svg>
+          <span>Audit &amp; Export PDF</span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-lime btn-sm" id="pwaInstallBtn" style="display: none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+        </svg>
+        Instal ke Layar Utama
+      </button>
+
+      <div class="sync-pill" id="syncStatusPill" title="Status Sinkronisasi Firebase medika-opt">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncLabel">Mode Lokal (Offline-First)</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-shell">
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="main-area">
+      <!-- Minimal Floating Controls (Theme Toggle + Settings Icon) -->
+      <header class="topbar-minimal">
+        <button class="btn btn-glass btn-icon glass" id="themeToggleBtn" aria-label="Toggle Mode Terang/Gelap" title="Ubah Mode Terang / Gelap">
+          <span id="themeIcon">🌙</span>
+        </button>
+        <button class="btn btn-glass btn-icon glass" id="mobileMenuBtn" aria-label="Buka Pengaturan & Menu" title="Pengaturan &amp; Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- ================================================================
+           VIEW 1: WIZARD 3 HALAMAN — CEK STOK
+           ================================================================ -->
+      <section class="view-section active" id="view-wizard">
+        <div class="wizard-stage">
+          <!-- ========== HALAMAN 1: INPUT RESEP KACAMATA ========== -->
+          <div class="wizard-step active" id="wizardStep1">
+            <div class="validation-banner" id="rxValidationBanner">
+              <span>⚠️</span>
+              <span id="rxValidationMsg">Periksa kembali nilai resep.</span>
+            </div>
+
+            <div class="rx-grid">
+              <!-- Mata Kanan (OD) -->
+              <div class="rx-card glass">
+                <div class="rx-card-header">
+                  <span class="eye-badge od">👁️ Mata Kanan (OD)</span>
+                </div>
+                <div class="rx-fields">
+                  <div class="field-group">
+                    <label for="odSph">SPH <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="odSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.50"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="odCyl">CYL <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="odCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="-0.50"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="odAdd">ADD <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="odAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="0.00"></select>
+                  </div>
+                </div>
+                <div class="rx-card-footer">
+                  <button class="btn btn-glass btn-sm" id="resetOdBtn" type="button">↺ Reset Ukuran Kanan (OD)</button>
+                </div>
+              </div>
+
+              <!-- Mata Kiri (OS) -->
+              <div class="rx-card glass">
+                <div class="rx-card-header">
+                  <span class="eye-badge os">👁️ Mata Kiri (OS)</span>
+                </div>
+                <div class="rx-fields">
+                  <div class="field-group">
+                    <label for="osSph">SPH <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="osSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.25"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="osCyl">CYL <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="osCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="-0.50"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="osAdd">ADD <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="osAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="0.00"></select>
+                  </div>
+                </div>
+                <div class="rx-card-footer">
+                  <button class="btn btn-glass btn-sm" id="resetOsBtn" type="button">↺ Reset Ukuran Kiri (OS)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="wizard-footer-bar align-right">
+              <button class="btn btn-primary" id="toStep2Btn" type="button" style="min-width:150px;">
+                Lanjut →
+              </button>
+            </div>
+          </div>
+
+          <!-- ========== HALAMAN 2: PILIH JENIS LENSA ========== -->
+          <div class="wizard-step" id="wizardStep2">
+            <div class="rx-summary-strip glass">
+              <div class="rx-summary-pills" id="step2RxSummary"></div>
+              <button class="btn btn-glass btn-sm" id="editRxFromStep2Btn" type="button">✏️ Ubah Resep</button>
+            </div>
+
+            <div class="add-recommend-banner" id="addRecommendBanner">
+              <span style="font-size:1.3rem;">✨</span>
+              <div>
+                <strong>Nilai ADD terdeteksi pada resep!</strong> Sistem menyorot rekomendasi lensa
+                <strong>Kryptok (KYP)</strong> dan <strong>Progresif (PROG)</strong> untuk penglihatan jauh &amp; baca.
+              </div>
+            </div>
+
+            <div class="lens-type-grid" id="lensTypeGrid">
+              <button type="button" class="lens-type-card glass" data-lens-type="SV">
+                <span class="recommend-tag">★ Direkomendasikan</span>
+                <div class="lens-type-visual">
+                  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="svLensGrad" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#5eead4" stop-opacity="0.45"/>
+                        <stop offset="65%" stop-color="#14b8a6" stop-opacity="0.18"/>
+                        <stop offset="100%" stop-color="#0d9488" stop-opacity="0.32"/>
+                      </radialGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="48" fill="url(#svLensGrad)" stroke="currentColor" stroke-width="3.2"/>
+                    <path d="M32 42 Q46 26 68 30" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+                    <circle cx="60" cy="60" r="10" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4 4" opacity="0.65"/>
+                    <circle cx="60" cy="60" r="3" fill="currentColor"/>
+                  </svg>
+                </div>
+                <span class="lens-type-code">SV</span>
+                <h3>Single Vision</h3>
+                <div class="lens-type-lock-note" id="countTypeSV"></div>
+              </button>
+
+              <button type="button" class="lens-type-card glass" data-lens-type="KYP">
+                <span class="recommend-tag">★ Direkomendasikan (ADD)</span>
+                <div class="lens-type-visual">
+                  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="kypLensGrad" cx="35%" cy="28%" r="70%">
+                        <stop offset="0%" stop-color="#5eead4" stop-opacity="0.4"/>
+                        <stop offset="100%" stop-color="#0d9488" stop-opacity="0.26"/>
+                      </radialGradient>
+                      <linearGradient id="kypSegGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#a3e635" stop-opacity="0.55"/>
+                        <stop offset="100%" stop-color="#84cc16" stop-opacity="0.3"/>
+                      </linearGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="48" fill="url(#kypLensGrad)" stroke="currentColor" stroke-width="3.2"/>
+                    <path d="M32 40 Q46 25 68 29" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+                    <!-- Segmen baca melingkar khas Kryptok -->
+                    <path d="M34 86 A28 28 0 0 1 86 86 A46 46 0 0 1 34 86 Z" fill="url(#kypSegGrad)" stroke="currentColor" stroke-width="2.6"/>
+                  </svg>
+                </div>
+                <span class="lens-type-code">KYP</span>
+                <h3>Kryptok</h3>
+                <div class="lens-type-lock-note" id="countTypeKYP"></div>
+              </button>
+
+              <button type="button" class="lens-type-card glass" data-lens-type="PROG">
+                <span class="recommend-tag">★ Direkomendasikan (ADD)</span>
+                <div class="lens-type-visual">
+                  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="progLensGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.45"/>
+                        <stop offset="50%" stop-color="#14b8a6" stop-opacity="0.22"/>
+                        <stop offset="100%" stop-color="#a3e635" stop-opacity="0.48"/>
+                      </linearGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="48" fill="url(#progLensGrad)" stroke="currentColor" stroke-width="3.2"/>
+                    <path d="M32 40 Q46 25 68 29" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+                    <!-- Koridor transisi halus khas Progresif -->
+                    <path d="M24 52 C42 44, 78 44, 96 52" stroke="currentColor" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.65"/>
+                    <path d="M26 76 C44 68, 76 68, 94 76" stroke="currentColor" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.65"/>
+                    <path d="M46 46 C50 62, 50 72, 42 94 M74 46 C70 62, 70 72, 78 94" stroke="currentColor" stroke-width="2" opacity="0.45"/>
+                  </svg>
+                </div>
+                <span class="lens-type-code">PROG</span>
+                <h3>Progresif</h3>
+                <div class="lens-type-lock-note" id="countTypePROG"></div>
+              </button>
+            </div>
+
+            <div class="wizard-footer-bar">
+              <button class="btn btn-glass" id="backToStep1Btn" type="button">← Kembali</button>
+              <button class="btn btn-primary" id="toStep3Btn" type="button">Lanjut →</button>
+            </div>
+          </div>
+
+          <!-- ========== HALAMAN 3: FITUR LENSA & KETERSEDIAAN STOK ========== -->
+          <div class="wizard-step" id="wizardStep3">
+            <div class="rx-summary-strip glass">
+              <div class="rx-summary-pills" id="step3RxSummary"></div>
+              <button class="btn btn-glass btn-sm" id="backToStep2TopBtn" type="button">← Ganti Jenis Lensa</button>
+            </div>
+
+            <div class="feature-filter-bar glass">
+              <div>
+                <div style="font-size:0.78rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+                  Filter Fitur Lensa
+                </div>
+                <div class="feature-pills" id="featureFilterPills">
+                  <button type="button" class="feature-pill" data-feature="Anti UV">☀️ Anti UV</button>
+                  <button type="button" class="feature-pill" data-feature="Antiradiasi">💻 Antiradiasi</button>
+                  <button type="button" class="feature-pill" data-feature="Photochromic">🕶️ Photochromic</button>
+                  <button type="button" class="feature-pill" data-feature="Bluechromic">✨ Bluechromic</button>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <span class="status-badge info" id="matchedCountBadge">0 lensa ditemukan</span>
+              </div>
+            </div>
+
+            <div class="stock-results-grid" id="stockResultsGrid"></div>
+
+            <div class="wizard-footer-bar">
+              <button class="btn btn-glass" id="backToStep2Btn" type="button">← Kembali</button>
+              <button class="btn btn-lime" id="newCheckFromStep3Btn" type="button">✓ Selesai / Cek Baru</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: TAMBAH STOK TERPISAH (SV / KYP / PROG)
+           ================================================================ -->
+      <section class="view-section" id="view-stock-in">
+        <div class="panel-card glass">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 style="font-size:1.1rem; font-weight:800;">Form Input Stok Masuk</h3>
+              <p style="font-size:0.84rem; color:var(--text-muted);">Pilih jenis lensa (SV / KYP / PROG), detail resep OD/OS, fitur, dan jumlah stok masuk.</p>
+            </div>
+            <div class="tab-strip" id="stockInTypeTabs">
+              <button type="button" class="tab-btn active" data-type="SV">Single Vision (SV)</button>
+              <button type="button" class="tab-btn" data-type="KYP">Kryptok (KYP)</button>
+              <button type="button" class="tab-btn" data-type="PROG">Progresif (PROG)</button>
+            </div>
+          </div>
+
+          <form id="stockInForm" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="form-grid-2">
+              <div class="field-group stock-in-rx-box">
+                <label style="font-size:0.86rem; font-weight:800; margin-bottom:6px;">Ukuran Lensa (1 per 1)</label>
+                <div class="rx-fields">
+                  <div class="field-group">
+                    <label for="inSph">SPH <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="inSph" class="select-control diopter-select" data-diopter-kind="sph" data-default="-1.00"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="inCyl">CYL <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="inCyl" class="select-control diopter-select" data-diopter-kind="cyl" data-default="0.00"></select>
+                  </div>
+                  <div class="field-group stock-in-add-field" id="inAddGroup">
+                    <label for="inAdd">ADD <span class="hint">(Pilih ukuran)</span></label>
+                    <select id="inAdd" class="select-control diopter-select" data-diopter-kind="add" data-default="1.50"></select>
+                  </div>
+                  <div class="field-group" id="inSideGroup" style="display:none;">
+                    <label>Sisi Lensa Progresif</label>
+                    <div class="tab-strip" id="inSidePills" style="width:100%;">
+                      <button type="button" class="tab-btn active" data-in-side="R" style="flex:1;">👁️ Kanan (R)</button>
+                      <button type="button" class="tab-btn" data-in-side="L" style="flex:1;">👁️ Kiri (L)</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-group stock-in-rx-box" style="justify-content:space-between;">
+                <div class="rx-fields">
+                  <div class="field-group">
+                    <label>Fitur Lensa</label>
+                    <div class="feature-pills" id="inFeaturePills">
+                      <button type="button" class="feature-pill active" data-in-feature="Anti UV">☀️ Anti UV</button>
+                      <button type="button" class="feature-pill" data-in-feature="Antiradiasi">💻 Antiradiasi</button>
+                      <button type="button" class="feature-pill" data-in-feature="Photochromic">🕶️ Photochromic</button>
+                      <button type="button" class="feature-pill" data-in-feature="Bluechromic">✨ Bluechromic</button>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="inQty">Jumlah Tambah Stok (pcs)</label>
+                    <div class="stepper-input">
+                      <button type="button" data-step-target="inQty" data-delta="-1">−</button>
+                      <input type="number" id="inQty" min="1" max="500" value="2" required />
+                      <button type="button" data-step-target="inQty" data-delta="1">+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+              <button type="reset" class="btn btn-glass">Reset Form</button>
+              <button type="submit" class="btn btn-lime">+ Simpan Stok Masuk</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Daftar Semua Stok Lensa 1-per-1 Sesuai Jenis (Plano s/d -12.00) -->
+        <div class="panel-card glass">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 id="stockInCatalogHeading" style="font-size:1.08rem; font-weight:800;">Stok Lensa 1-per-1 — Single Vision (SV)</h3>
+              <p id="stockInCatalogSubtitle" style="font-size:0.82rem; color:var(--text-muted);">Urutan: <strong>SPH Plano s/d −3.00 (CYL 0.00 s/d −2.00)</strong>, dilanjutkan <strong>SPH −3.25 s/d −8.00</strong>.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <select id="stockInSphFilter" class="select-control" style="min-height:40px; width:175px; font-size:0.86rem;" aria-label="Pilih Ukuran SPH"></select>
+              <input type="search" id="stockInSearchInput" class="input-control" placeholder="Cari: plano -1.00 / -1.50 -0.50..." style="min-height:40px; width:235px; font-size:0.86rem;" />
+              <span class="status-badge info" id="stockInCatalogCount">0 ukuran</span>
+            </div>
+          </div>
+
+          <!-- Ikon Pencarian / Filter Fitur Lensa & Sisi Progresif -->
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div class="feature-pills" id="stockInListFeatureFilter">
+              <button type="button" class="feature-pill active" data-list-feature="Anti UV">☀️ Anti UV</button>
+              <button type="button" class="feature-pill" data-list-feature="Antiradiasi">💻 Antiradiasi</button>
+              <button type="button" class="feature-pill" data-list-feature="Photochromic">🕶️ Photochromic</button>
+              <button type="button" class="feature-pill" data-list-feature="Bluechromic">✨ Bluechromic</button>
+            </div>
+            <div class="tab-strip" id="stockInListSideFilter" style="display:none;">
+              <button type="button" class="tab-btn active" data-list-side="ALL">Semua Sisi</button>
+              <button type="button" class="tab-btn" data-list-side="R">Kanan (R)</button>
+              <button type="button" class="tab-btn" data-list-side="L">Kiri (L)</button>
+            </div>
+          </div>
+
+          <div class="vertical-lens-list" id="stockInCatalogList"></div>
+        </div>
+
+        <div class="wizard-footer-bar">
+          <button type="button" class="btn btn-glass" data-go-view="wizard">← Kembali ke Cek Stok</button>
+          <button type="button" class="btn btn-glass" data-go-view="audit">Audit &amp; PDF →</button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: AUDIT & EXPORT PDF
+           ================================================================ -->
+      <section class="view-section" id="view-audit">
+        <div class="kpi-grid" id="auditKpiGrid"></div>
+
+        <div class="panel-card glass">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div class="tab-strip" id="auditSubTabs">
+              <button type="button" class="tab-btn active" data-audit-tab="stock">Rekap Stok Lensa</button>
+              <button type="button" class="tab-btn" data-audit-tab="logs">Riwayat Keluar-Masuk</button>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <input type="search" id="auditSearchInput" class="input-control" placeholder="Cari: plano -1.00..." style="min-height:38px; width:210px; font-size:0.84rem;" />
+              <button type="button" class="btn btn-lime btn-sm" id="exportPdfBtn">📄 Export Laporan PDF</button>
+            </div>
+          </div>
+
+          <div id="auditTableContainer"></div>
+        </div>
+
+        <div class="wizard-footer-bar">
+          <button type="button" class="btn btn-glass" data-go-view="wizard">← Kembali ke Cek Stok</button>
+          <button type="button" class="btn btn-glass" data-go-view="stock-in">Tambah Stok →</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 1: Potong Stok (Konfirmasi OD / OS) -->
+  <div class="modal-backdrop" id="cutStockModal" role="dialog" aria-modal="true">
+    <div class="modal-box glass-strong">
+      <div class="modal-header">
+        <h3>Konfirmasi Potong Stok</h3>
+        <button type="button" class="btn btn-glass btn-sm" data-close-modal="cutStockModal">✕</button>
+      </div>
+      <div id="cutStockInfo" style="font-size:0.88rem; color:var(--text-secondary);"></div>
+      <form id="cutStockForm" style="display:flex; flex-direction:column; gap:14px;">
+        <input type="hidden" id="cutLensId" />
+        <div class="field-group">
+          <label>Pilih Mata yang Dipotong</label>
+          <div class="tab-strip" id="cutEyesOptions" style="width:100%; justify-content:space-between;">
+            <button type="button" class="tab-btn active" data-eyes="BOTH" style="flex:1;">OD &amp; OS (2 pcs)</button>
+            <button type="button" class="tab-btn" data-eyes="OD" style="flex:1;">OD Saja (1 pc)</button>
+            <button type="button" class="tab-btn" data-eyes="OS" style="flex:1;">OS Saja (1 pc)</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" data-close-modal="cutStockModal">Batal</button>
+          <button type="submit" class="btn btn-lime">✓ Potong Stok Sekarang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Penyesuaian Audit Opname -->
+  <div class="modal-backdrop" id="auditAdjustModal" role="dialog" aria-modal="true">
+    <div class="modal-box glass-strong">
+      <div class="modal-header">
+        <h3>Penyesuaian Audit Stok (Opname)</h3>
+        <button type="button" class="btn btn-glass btn-sm" data-close-modal="auditAdjustModal">✕</button>
+      </div>
+      <form id="auditAdjustForm" style="display:flex; flex-direction:column; gap:14px;">
+        <input type="hidden" id="adjLensId" />
+        <div id="adjInfo" style="font-size:0.88rem; font-weight:700;"></div>
+        <div class="field-group">
+          <label for="adjNewQty">Jumlah Stok Fisik Baru (pcs)</label>
+          <input type="number" id="adjNewQty" class="input-control" min="0" max="9999" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" data-close-modal="auditAdjustModal">Batal</button>
+          <button type="submit" class="btn btn-lime">Simpan Penyesuaian</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

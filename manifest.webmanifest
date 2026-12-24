@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "MedikaOpt — Stok Lensa Optik",
+  "short_name": "Stok Lensa",
+  "description": "Aplikasi cek stok lensa optik 3 langkah cepat, stok 1-per-1 per ukuran, sinkron real-time Firebase Cloud Firestore (medika-opt) & offline-first.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#042f2e",
+  "theme_color": "#0d9488",
+  "lang": "id-ID",
+  "categories": ["business", "productivity", "medical"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
